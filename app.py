@@ -29,8 +29,8 @@ MONGO_URI = os.getenv("MONGO_URI")
 WEATHER_CACHE = {}
 CACHE_LOCK = threading.Lock()
 
-CACHE_DURATION = 600          # 10 minutes
-STALE_CACHE_DURATION = 3600   # 1 hour
+CACHE_DURATION = 600
+STALE_CACHE_DURATION = 3600
 
 
 def get_cached_weather(key):
@@ -70,7 +70,9 @@ mongo_connected = False
 history_collection = None
 
 try:
+
     if MONGO_URI:
+
         client = MongoClient(
             MONGO_URI,
             serverSelectionTimeoutMS=5000
@@ -82,12 +84,15 @@ try:
         history_collection = db["search_history"]
 
         mongo_connected = True
+
         print("MongoDB connected successfully!")
 
     else:
+
         print("MONGO_URI is missing in environment variables")
 
 except Exception as e:
+
     print("MongoDB connection error:", e)
 
 
@@ -210,6 +215,7 @@ def get_indian_season():
     month = datetime.now().month
 
     if month in [12, 1, 2]:
+
         return {
             "name": "Winter",
             "icon": "❄️",
@@ -219,6 +225,7 @@ def get_indian_season():
         }
 
     elif month in [3, 4, 5]:
+
         return {
             "name": "Summer",
             "icon": "☀️",
@@ -228,6 +235,7 @@ def get_indian_season():
         }
 
     elif month in [6, 7, 8, 9]:
+
         return {
             "name": "Monsoon",
             "icon": "🌧️",
@@ -237,6 +245,7 @@ def get_indian_season():
         }
 
     else:
+
         return {
             "name": "Post-Monsoon",
             "icon": "🌤️",
@@ -254,21 +263,45 @@ def get_city_coordinates(city):
 
     url = "https://geocoding-api.open-meteo.com/v1/search"
 
-    response = requests.get(
-        url,
-        params={
-            "name": city,
-            "count": 1,
-            "language": "en"
-        },
-        timeout=15
-    )
+    try:
 
-    response.raise_for_status()
+        response = requests.get(
+            url,
+            params={
+                "name": city,
+                "count": 1,
+                "language": "en"
+            },
+            timeout=15
+        )
 
-    data = response.json()
+        print("GEOCODING API STATUS:", response.status_code)
+
+        if response.status_code == 429:
+
+            print("GEOCODING RATE LIMIT RESPONSE:")
+            print(response.text[:1000])
+
+            raise RuntimeError(
+                "The city search service is temporarily busy. "
+                "Please wait and try again."
+            )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+    except requests.exceptions.RequestException as e:
+
+        print("GEOCODING API ERROR:", repr(e))
+
+        raise RuntimeError(
+            "Unable to connect to the city search service. "
+            "Please try again later."
+        ) from e
 
     if not data.get("results"):
+
         return None
 
     place = data["results"][0]
@@ -302,6 +335,8 @@ def get_location_name(latitude, longitude):
         timeout=15
     )
 
+    print("LOCATION API STATUS:", response.status_code)
+
     response.raise_for_status()
 
     data = response.json()
@@ -329,17 +364,17 @@ def get_weather(latitude, longitude):
 
     url = "https://api.open-meteo.com/v1/forecast"
 
-    # Cache key based on location
     cache_key = (
         round(float(latitude), 3),
         round(float(longitude), 3)
     )
 
-    # Check fresh cache first
     cached_weather, is_fresh = get_cached_weather(cache_key)
 
     if is_fresh:
-        print("Using cached weather data:", cache_key)
+
+        print("Using fresh cached weather:", cache_key)
+
         return cached_weather
 
     params = {
@@ -379,18 +414,32 @@ def get_weather(latitude, longitude):
             timeout=20
         )
 
-        # Handle API rate limiting
+        print("WEATHER API STATUS:", response.status_code)
+
         if response.status_code == 429:
+
+            print("WEATHER API RATE LIMIT RESPONSE:")
+            print("Response body:", response.text[:1000])
+
+            print(
+                "Retry-After:",
+                response.headers.get(
+                    "Retry-After",
+                    "Not provided"
+                )
+            )
 
             stale_weather, _ = get_cached_weather(cache_key)
 
             if stale_weather is not None:
-                print("API rate limit reached. Using cached weather.")
+
+                print("Using older cached weather data.")
+
                 return stale_weather
 
             raise RuntimeError(
-                "The weather service is temporarily busy. "
-                "Please wait a little while and try again."
+                "Open-Meteo is temporarily limiting weather requests. "
+                "Please wait and try again later."
             )
 
         response.raise_for_status()
@@ -399,16 +448,24 @@ def get_weather(latitude, longitude):
 
     except requests.exceptions.RequestException as e:
 
+        print("WEATHER API REQUEST ERROR:", repr(e))
+
         stale_weather, _ = get_cached_weather(cache_key)
 
         if stale_weather is not None:
-            print("Weather API unavailable. Using cached data.")
+
+            print("Using cached weather after API connection error.")
+
             return stale_weather
 
         raise RuntimeError(
             "Unable to connect to the weather service. "
             "Please try again later."
         ) from e
+
+    except RuntimeError:
+
+        raise
 
     # =====================================
     # READ API DATA
@@ -425,17 +482,31 @@ def get_weather(latitude, longitude):
     current_code = current.get("weather_code", -1)
 
     weather = {
+
         "temperature": current.get("temperature_2m", "--"),
-        "feels_like": current.get("apparent_temperature", "--"),
-        "humidity": current.get("relative_humidity_2m", "--"),
-        "wind": current.get("wind_speed_10m", "--"),
+
+        "feels_like": current.get(
+            "apparent_temperature", "--"
+        ),
+
+        "humidity": current.get(
+            "relative_humidity_2m", "--"
+        ),
+
+        "wind": current.get(
+            "wind_speed_10m", "--"
+        ),
 
         "condition": get_weather_description(current_code),
+
         "weather_code": current_code,
+
         "icon": get_weather_icon(current_code),
+
         "background": get_weather_background(current_code),
 
         "hourly": [],
+
         "daily": []
     }
 
@@ -483,6 +554,7 @@ def get_weather(latitude, longitude):
             "icon": get_weather_icon(code),
 
             "background": get_weather_background(code)
+
         })
 
     # =====================================
@@ -538,12 +610,21 @@ def get_weather(latitude, longitude):
             "icon": get_weather_icon(code),
 
             "background": get_weather_background(code)
+
         })
 
-    # Save successful response in cache
+    # =====================================
+    # SAVE SUCCESSFUL WEATHER DATA
+    # =====================================
+
     save_cached_weather(cache_key, weather)
 
     print("Fresh weather data saved in cache:", cache_key)
+
+    print(
+        "DAILY FORECAST COUNT:",
+        len(weather["daily"])
+    )
 
     return weather
 
@@ -555,6 +636,7 @@ def get_weather(latitude, longitude):
 def save_search(city, country):
 
     if history_collection is None:
+
         return
 
     try:
@@ -563,6 +645,7 @@ def save_search(city, country):
 
         history_collection.update_one(
             {"query_key": query_key},
+
             {
                 "$set": {
                     "city": city,
@@ -570,12 +653,14 @@ def save_search(city, country):
                     "last_searched": datetime.now(timezone.utc)
                 }
             },
+
             upsert=True
         )
 
         print("Search history saved:", city)
 
     except Exception as e:
+
         print("History save error:", e)
 
 
@@ -586,6 +671,7 @@ def save_search(city, country):
 def get_search_history():
 
     if history_collection is None:
+
         return []
 
     try:
@@ -597,7 +683,9 @@ def get_search_history():
         return list(records)
 
     except Exception as e:
+
         print("History read error:", e)
+
         return []
 
 
@@ -648,6 +736,7 @@ def home():
                 location = get_city_coordinates(city)
 
                 if not location:
+
                     raise ValueError(
                         "City not found. Please try another city."
                     )
@@ -683,9 +772,11 @@ def home():
     except Exception as e:
 
         error = str(e)
-        print("Weather error:", e)
+
+        print("WEATHER ERROR:", repr(e))
 
     season = get_indian_season()
+
     history = get_search_history()
 
     return render_template(
@@ -710,10 +801,13 @@ def clear_history():
     if history_collection is not None:
 
         try:
+
             history_collection.delete_many({})
+
             print("Search history cleared.")
 
         except Exception as e:
+
             print("Clear history error:", e)
 
     return redirect(url_for("home"))
@@ -724,4 +818,5 @@ def clear_history():
 # =====================================
 
 if __name__ == "__main__":
+
     app.run(debug=True)
