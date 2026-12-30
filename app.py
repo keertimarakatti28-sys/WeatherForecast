@@ -1,5 +1,8 @@
 
 import os
+import time
+import copy
+import threading
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -18,6 +21,46 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 MONGO_URI = os.getenv("MONGO_URI")
+
+# =====================================
+# WEATHER CACHE SETTINGS
+# =====================================
+
+WEATHER_CACHE = {}
+CACHE_LOCK = threading.Lock()
+
+CACHE_DURATION = 600          # 10 minutes
+STALE_CACHE_DURATION = 3600   # 1 hour
+
+
+def get_cached_weather(key):
+
+    with CACHE_LOCK:
+        item = WEATHER_CACHE.get(key)
+
+        if item is None:
+            return None, False
+
+        saved_time, saved_weather = item
+        age = time.monotonic() - saved_time
+
+        if age <= CACHE_DURATION:
+            return copy.deepcopy(saved_weather), True
+
+        if age <= STALE_CACHE_DURATION:
+            return copy.deepcopy(saved_weather), False
+
+        return None, False
+
+
+def save_cached_weather(key, weather):
+
+    with CACHE_LOCK:
+        WEATHER_CACHE[key] = (
+            time.monotonic(),
+            copy.deepcopy(weather)
+        )
+
 
 # =====================================
 # MONGODB CONNECTION
@@ -42,7 +85,7 @@ try:
         print("MongoDB connected successfully!")
 
     else:
-        print("MONGO_URI is missing in .env")
+        print("MONGO_URI is missing in environment variables")
 
 except Exception as e:
     print("MongoDB connection error:", e)
@@ -279,12 +322,25 @@ def get_location_name(latitude, longitude):
 
 
 # =====================================
-# GET WEATHER DATA
+# GET WEATHER DATA WITH CACHING
 # =====================================
 
 def get_weather(latitude, longitude):
 
     url = "https://api.open-meteo.com/v1/forecast"
+
+    # Cache key based on location
+    cache_key = (
+        round(float(latitude), 3),
+        round(float(longitude), 3)
+    )
+
+    # Check fresh cache first
+    cached_weather, is_fresh = get_cached_weather(cache_key)
+
+    if is_fresh:
+        print("Using cached weather data:", cache_key)
+        return cached_weather
 
     params = {
         "latitude": latitude,
@@ -315,53 +371,71 @@ def get_weather(latitude, longitude):
         "timezone": "auto"
     }
 
-    response = requests.get(
-        url,
-        params=params,
-        timeout=20
-    )
+    try:
 
-    response.raise_for_status()
+        response = requests.get(
+            url,
+            params=params,
+            timeout=20
+        )
 
-    data = response.json()
+        # Handle API rate limiting
+        if response.status_code == 429:
+
+            stale_weather, _ = get_cached_weather(cache_key)
+
+            if stale_weather is not None:
+                print("API rate limit reached. Using cached weather.")
+                return stale_weather
+
+            raise RuntimeError(
+                "The weather service is temporarily busy. "
+                "Please wait a little while and try again."
+            )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+    except requests.exceptions.RequestException as e:
+
+        stale_weather, _ = get_cached_weather(cache_key)
+
+        if stale_weather is not None:
+            print("Weather API unavailable. Using cached data.")
+            return stale_weather
+
+        raise RuntimeError(
+            "Unable to connect to the weather service. "
+            "Please try again later."
+        ) from e
+
+    # =====================================
+    # READ API DATA
+    # =====================================
 
     current = data.get("current", {})
     hourly_data = data.get("hourly", {})
     daily_data = data.get("daily", {})
 
+    # =====================================
     # CURRENT WEATHER
+    # =====================================
 
     current_code = current.get("weather_code", -1)
 
     weather = {
-        "temperature": current.get(
-            "temperature_2m", "--"
-        ),
+        "temperature": current.get("temperature_2m", "--"),
+        "feels_like": current.get("apparent_temperature", "--"),
+        "humidity": current.get("relative_humidity_2m", "--"),
+        "wind": current.get("wind_speed_10m", "--"),
 
-        "feels_like": current.get(
-            "apparent_temperature", "--"
-        ),
-
-        "humidity": current.get(
-            "relative_humidity_2m", "--"
-        ),
-
-        "wind": current.get(
-            "wind_speed_10m", "--"
-        ),
-
-        "condition": get_weather_description(
-            current_code
-        ),
-
+        "condition": get_weather_description(current_code),
         "weather_code": current_code,
-
         "icon": get_weather_icon(current_code),
-
         "background": get_weather_background(current_code),
 
         "hourly": [],
-
         "daily": []
     }
 
@@ -409,7 +483,6 @@ def get_weather(latitude, longitude):
             "icon": get_weather_icon(code),
 
             "background": get_weather_background(code)
-
         })
 
     # =====================================
@@ -465,8 +538,12 @@ def get_weather(latitude, longitude):
             "icon": get_weather_icon(code),
 
             "background": get_weather_background(code)
-
         })
+
+    # Save successful response in cache
+    save_cached_weather(cache_key, weather)
+
+    print("Fresh weather data saved in cache:", cache_key)
 
     return weather
 
