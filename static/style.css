@@ -1,0 +1,512 @@
+
+/* =====================================
+   GLOBAL SETTINGS
+===================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    color: #243247;
+    min-height: 100vh;
+    background: #eef4fa;
+    transition: background 0.7s ease;
+}
+
+/* =====================================
+   AUTOMATIC WEATHER BACKGROUNDS
+===================================== */
+
+.weather-default {
+    background: #eef4fa;
+}
+
+.weather-sunny {
+    background: linear-gradient(135deg, #ffe9a8, #fff7df, #e9f5ff);
+}
+
+.weather-partly-cloudy {
+    background: linear-gradient(135deg, #d7eafa, #edf4fa, #c9def2);
+}
+
+.weather-cloudy {
+    background: linear-gradient(135deg, #bfcbd7, #e3e9ef, #cbd5df);
+}
+
+.weather-foggy {
+    background: linear-gradient(135deg, #dce3e8, #f1f4f5, #cbd5dc);
+}
+
+.weather-rainy {
+    background: linear-gradient(135deg, #9dbbd7, #d7e6f2, #a8c3dc);
+}
+
+.weather-snowy {
+    background: linear-gradient(135deg, #d9edff, #ffffff, #c8e3fa);
+}
+
+.weather-stormy {
+    background: linear-gradient(135deg, #66758a, #a5b1c1, #718096);
+}
+
+/* =====================================
+   HEADER
+===================================== */
+
+header {
+    background: linear-gradient(120deg, #1769aa, #45a5d8);
+    color: white;
+    text-align: center;
+    padding: 32px 15px;
+}
+
+header h1 {
+    margin-bottom: 10px;
+    font-size: 30px;
+}
+
+header p {
+    font-size: 15px;
+}
+
+/* =====================================
+   MAIN DASHBOARD
+===================================== */
+
+.dashboard {
+    width: 92%;
+    max-width: 1150px;
+    margin: 25px auto;
+}
+
+/* =====================================
+   COMMON SECTIONS
+===================================== */
+
+section {
+    background: rgba(255, 255, 255, 0.94);
+    padding: 24px;
+    margin-bottom: 22px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+}
+
+section h2 {
+    margin-bottom: 20px;
+    color: #1769aa;
+}
+
+/* =====================================
+   SEARCH SECTION
+===================================== */
+
+.search-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.search-form input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+button {
+    background: #1769aa;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #0d4d82;
+}
+
+#location-message {
+    margin-top: 12px;
+    color: #1769aa;
+}
+
+.error {
+    margin-top: 15px;
+    color: #c62828;
+}
+
+/* =====================================
+   INDIAN SEASON SECTION
+===================================== */
+
+.season-section {
+    display: block;
+    width: 100%;
+    padding: 25px;
+    margin-bottom: 22px;
+    border-radius: 14px;
+    transition: background 0.4s ease;
+    overflow: hidden;
+}
+
+.season-section h2 {
+    color: #243247;
+    margin-bottom: 20px;
+    font-size: 24px;
+}
+
+.season-content {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    padding: 22px;
+    border-radius: 12px;
+}
+
+.season-icon {
+    font-size: 70px;
+    min-width: 90px;
+    text-align: center;
+}
+
+.season-information {
+    flex: 1;
+}
+
+.season-information h3 {
+    font-size: 25px;
+    margin-bottom: 12px;
+    color: #243247;
+}
+
+.season-information p {
+    margin: 9px 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #344054;
+}
+
+.winter {
+    background: linear-gradient(135deg, #dceeff, #f5fbff);
+    border: 1px solid #b8d9f5;
+}
+
+.summer {
+    background: linear-gradient(135deg, #fff0c9, #fffaf0);
+    border: 1px solid #f3d38b;
+}
+
+.monsoon {
+    background: linear-gradient(135deg, #cce7ff, #eaf6ff);
+    border: 1px solid #a8d0ef;
+}
+
+.post-monsoon {
+    background: linear-gradient(135deg, #dcefdc, #f3faf0);
+    border: 1px solid #b9d9b9;
+}
+
+.default-season {
+    background: #eef3f8;
+}
+
+/* =====================================
+   CURRENT WEATHER
+===================================== */
+
+.current-weather {
+    text-align: center;
+}
+
+/* NEW: MAIN WEATHER ICON */
+
+.weather-icon {
+    font-size: 100px;
+    line-height: 1.4;
+    margin: 10px auto;
+    animation: weatherFloat 3s ease-in-out infinite;
+}
+
+@keyframes weatherFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.weather-condition {
+    margin-top: 12px;
+    font-weight: bold;
+    font-size: 19px;
+}
+
+.main-temperature {
+    font-size: 55px;
+    font-weight: bold;
+    color: #1769aa;
+    margin: 20px;
+}
+
+.weather-details {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+}
+
+.detail-card {
+    background: #edf6ff;
+    padding: 18px;
+    border-radius: 10px;
+    min-width: 160px;
+}
+
+.detail-card span,
+.detail-card strong {
+    display: block;
+    margin: 7px;
+}
+
+/* =====================================
+   FIVE DAY FORECAST
+===================================== */
+
+.forecast-container {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(180px, 1fr)
+    );
+    gap: 15px;
+}
+
+.forecast-card {
+    background: #edf6ff;
+    border-radius: 12px;
+    padding: 20px 15px;
+    text-align: center;
+    border: 1px solid #d8eaff;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.forecast-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 7px 16px rgba(23, 105, 170, 0.13);
+}
+
+.forecast-card h3 {
+    color: #1769aa;
+    margin-bottom: 14px;
+}
+
+/* NEW: FIVE DAY WEATHER ICON */
+
+.forecast-icon {
+    font-size: 48px;
+    margin: 12px 0;
+    line-height: 1.4;
+}
+
+.forecast-card p {
+    margin: 12px 0;
+    font-size: 14px;
+}
+
+/* =====================================
+   HOURLY FORECAST
+===================================== */
+
+.hourly-container {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 5px 2px 15px;
+}
+
+.hourly-card {
+    min-width: 135px;
+    padding: 17px;
+    text-align: center;
+    border-radius: 10px;
+    background: #edf6ff;
+    transition: transform 0.3s;
+}
+
+.hourly-card:hover {
+    transform: translateY(-4px);
+}
+
+/* NEW: HOURLY WEATHER ICON */
+
+.hourly-icon {
+    font-size: 38px;
+    margin: 10px 0;
+}
+
+.hourly-card p,
+.hourly-card h3 {
+    margin: 9px 0;
+}
+
+/* =====================================
+   WEATHER CHARTS
+===================================== */
+
+.charts-section {
+    margin-top: 25px;
+}
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        2,
+        minmax(0, 1fr)
+    );
+    gap: 20px;
+}
+
+.chart-card {
+    background: #edf6ff;
+    padding: 20px;
+    border-radius: 12px;
+    min-width: 0;
+}
+
+.chart-card h3 {
+    color: #1769aa;
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+.chart-card canvas {
+    width: 100% !important;
+    height: 300px !important;
+}
+
+/* =====================================
+   SEARCH HISTORY
+===================================== */
+
+.history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.history-button {
+    background: #e3efff;
+    color: #1769aa;
+}
+
+.history-button:hover {
+    background: #c9e0ff;
+}
+
+.clear-button {
+    background: #c62828;
+}
+
+.clear-button:hover {
+    background: #9d1c1c;
+}
+
+/* =====================================
+   MONGODB STATUS
+===================================== */
+
+.database-section {
+    text-align: center;
+}
+
+.connected {
+    color: green;
+    font-weight: bold;
+}
+
+.disconnected {
+    color: #c62828;
+    font-weight: bold;
+}
+
+/* =====================================
+   MOBILE RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 700px) {
+
+    .dashboard {
+        width: 95%;
+    }
+
+    section {
+        padding: 17px;
+    }
+
+    .search-form {
+        flex-direction: column;
+    }
+
+    .search-form input[type="text"],
+    .search-form button {
+        width: 100%;
+    }
+
+    .main-temperature {
+        font-size: 45px;
+    }
+
+    .weather-icon {
+        font-size: 75px;
+    }
+
+    .chart-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .chart-card canvas {
+        height: 260px !important;
+    }
+}
+
+/* =====================================
+   SEASON CARD MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .season-section {
+        padding: 18px;
+    }
+
+    .season-content {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+    }
+
+    .season-icon {
+        font-size: 55px;
+        min-width: auto;
+    }
+
+    .season-information h3 {
+        font-size: 22px;
+    }
+
+    .season-information p {
+        font-size: 14px;
+    }
+}

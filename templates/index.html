@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Weather Forecast Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="{% if weather %}weather-{{ weather.background }}{% else %}weather-default{% endif %}">
+
+<header>
+    <h1>🌤️ Weather Forecast</h1>
+    <p>Smart Weather Monitoring and Forecast Dashboard</p>
+</header>
+
+<main class="dashboard">
+
+    <!-- Search Section -->
+    <section class="search-section">
+
+        <h2>🔍 Search Weather</h2>
+
+        <form method="POST" action="/" class="search-form">
+
+            <input
+                type="text"
+                name="city"
+                placeholder="Enter city name..."
+            >
+
+            <button type="submit">Search</button>
+
+            <button type="button" onclick="getCurrentLocation()">
+                📍 Current Location
+            </button>
+
+            <input type="hidden" name="latitude" id="latitude">
+            <input type="hidden" name="longitude" id="longitude">
+
+        </form>
+
+        <p id="location-message"></p>
+
+        {% if error %}
+        <p class="error">{{ error }}</p>
+        {% endif %}
+
+    </section>
+
+
+    <!-- Current Indian Season -->
+    <section class="season-section {{ season.background if season else 'default-season' }}">
+
+        <h2>🌍 Current Indian Season</h2>
+
+        {% if season %}
+
+        <div class="season-content">
+
+            <div class="season-icon">
+                {{ season.icon }}
+            </div>
+
+            <div class="season-information">
+
+                <h3>{{ season.name }} Season</h3>
+
+                <p>
+                    <strong>Months:</strong> {{ season.months }}
+                </p>
+
+                <p>{{ season.description }}</p>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <p>Season information is currently unavailable.</p>
+
+        {% endif %}
+
+    </section>
+
+
+    {% if weather %}
+
+    <!-- Current Weather -->
+    <section class="current-weather">
+
+        <h2>📍 {{ weather.city }}, {{ weather.country }}</h2>
+
+        <!-- Automatic Current Weather Icon -->
+        <div class="weather-icon">
+            {{ weather.icon }}
+        </div>
+
+        <p class="weather-condition">
+            {{ weather.condition }}
+        </p>
+
+        <div class="main-temperature">
+            {{ weather.temperature }}°C
+        </div>
+
+        <div class="weather-details">
+
+            <div class="detail-card">
+                <span>🌡️ Feels Like</span>
+                <strong>{{ weather.feels_like }}°C</strong>
+            </div>
+
+            <div class="detail-card">
+                <span>💧 Humidity</span>
+                <strong>{{ weather.humidity }}%</strong>
+            </div>
+
+            <div class="detail-card">
+                <span>💨 Wind Speed</span>
+                <strong>{{ weather.wind }} km/h</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Five Day Forecast -->
+    <section class="forecast-section">
+
+        <h2>📅 5-Day Weather Forecast</h2>
+
+        {% if weather.daily %}
+
+        <div class="forecast-container">
+
+            {% for day in weather.daily %}
+
+            <div class="forecast-card">
+
+                <h3>{{ day.date }}</h3>
+
+                <!-- Automatic Daily Weather Icon -->
+                <div class="forecast-icon">
+                    {{ day.icon }}
+                </div>
+
+                <p class="forecast-condition">
+                    {{ day.condition }}
+                </p>
+
+                <p>
+                    🌡️ Maximum:
+                    <strong>{{ day.max_temp }}°C</strong>
+                </p>
+
+                <p>
+                    ❄️ Minimum:
+                    <strong>{{ day.min_temp }}°C</strong>
+                </p>
+
+                <p>
+                    🌧️ Rain Probability:
+                    <strong>{{ day.rain_probability }}%</strong>
+                </p>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <p>Five-day forecast is not available.</p>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Hourly Forecast -->
+    <section class="hourly-section">
+
+        <h2>🕒 Hourly Weather Forecast</h2>
+
+        <div class="hourly-container">
+
+            {% for hour in weather.hourly %}
+
+            <div class="hourly-card">
+
+                <p>{{ hour.time[11:16] }}</p>
+
+                <!-- Automatic Hourly Weather Icon -->
+                <div class="hourly-icon">
+                    {{ hour.icon }}
+                </div>
+
+                <h3>{{ hour.temperature }}°C</h3>
+
+                <p>{{ hour.condition }}</p>
+
+                <p>🌧️ {{ hour.rain_probability }}%</p>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- Weather Charts -->
+    <section class="charts-section">
+
+        <h2>📊 Weather Data Visualization</h2>
+
+        <div class="chart-grid">
+
+            <div class="chart-card">
+
+                <h3>🌡️ Hourly Temperature</h3>
+
+                <canvas id="temperatureChart"></canvas>
+
+            </div>
+
+            <div class="chart-card">
+
+                <h3>🌧️ Rain Probability</h3>
+
+                <canvas id="rainChart"></canvas>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- Search History -->
+    <section class="history-section">
+
+        <h2>🕘 Recent Search History</h2>
+
+        {% if history %}
+
+        <div class="history-list">
+
+            {% for item in history %}
+
+            <form method="POST" action="/">
+
+                <input
+                    type="hidden"
+                    name="city"
+                    value="{{ item.city }}"
+                >
+
+                <button type="submit" class="history-button">
+                    {{ item.city }}, {{ item.country }}
+                </button>
+
+            </form>
+
+            {% endfor %}
+
+        </div>
+
+        <form method="POST" action="/clear-history">
+
+            <button type="submit" class="clear-button">
+                Clear Search History
+            </button>
+
+        </form>
+
+        {% else %}
+
+        <p>No search history available.</p>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- MongoDB Status -->
+    <section class="database-section">
+
+        <h3>Database Connection Status</h3>
+
+        {% if mongo_connected %}
+
+        <p class="connected">● MongoDB Connected</p>
+
+        {% else %}
+
+        <p class="disconnected">● MongoDB Not Connected</p>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+
+<!-- Current Location Script -->
+<script>
+
+function getCurrentLocation() {
+
+    const message = document.getElementById("location-message");
+
+    if (!navigator.geolocation) {
+
+        message.textContent =
+            "Location is not supported by this browser.";
+
+        return;
+    }
+
+    message.textContent = "Getting your current location...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            document.getElementById("latitude").value =
+                position.coords.latitude;
+
+            document.getElementById("longitude").value =
+                position.coords.longitude;
+
+            message.textContent =
+                "Location found! Loading weather...";
+
+            document.querySelector(".search-form").submit();
+
+        },
+
+        function() {
+
+            message.textContent =
+                "Unable to get location. Please allow location permission.";
+
+        }
+
+    );
+
+}
+
+</script>
+
+
+<!-- Weather Charts Script -->
+{% if weather and weather.hourly %}
+
+<script>
+
+const hourlyData = {{ weather.hourly | tojson }};
+
+const labels = hourlyData.map(function(item) {
+    return item.time.substring(11, 16);
+});
+
+const temperatures = hourlyData.map(function(item) {
+    return item.temperature;
+});
+
+const rainProbabilities = hourlyData.map(function(item) {
+    return item.rain_probability;
+});
+
+
+// Temperature Chart
+
+const temperatureCanvas =
+    document.getElementById("temperatureChart");
+
+if (temperatureCanvas) {
+
+    new Chart(temperatureCanvas, {
+
+        type: "line",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [{
+
+                label: "Temperature (°C)",
+
+                data: temperatures,
+
+                borderWidth: 3,
+
+                tension: 0.4,
+
+                fill: true,
+
+                pointRadius: 3
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: true
+                }
+
+            },
+
+            scales: {
+
+                y: {
+                    title: {
+                        display: true,
+                        text: "Temperature °C"
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Time"
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+
+// Rain Probability Chart
+
+const rainCanvas = document.getElementById("rainChart");
+
+if (rainCanvas) {
+
+    new Chart(rainCanvas, {
+
+        type: "bar",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [{
+
+                label: "Rain Probability (%)",
+
+                data: rainProbabilities,
+
+                borderWidth: 1
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: true
+                }
+
+            },
+
+            scales: {
+
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: "Rain Probability (%)"
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Time"
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+</script>
+
+{% endif %}
+
+</body>
+</html>
